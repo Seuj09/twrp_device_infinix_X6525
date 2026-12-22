@@ -51,5 +51,9 @@ PRODUCT_PACKAGES += \
 # stock X6525 launched on Android 13 / API 33)
 PRODUCT_SHIPPING_API_LEVEL := 32
 
+# Prebuilt verbatim DT table for vendor_boot v4
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/dtb.img:dtb.img
+
 # Inherit any extracted vendor blobs when present
 $(call inherit-product-if-exists, $(LOCAL_PATH)/vendor_blobs.mk)

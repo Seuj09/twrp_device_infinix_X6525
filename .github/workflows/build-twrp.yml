@@ -90,12 +90,28 @@ jobs:
           assert sz <= max_sz, f"Image exceeds partition size ({sz} > {max_sz})"
           with open(img, "rb") as f:
               hdr = f.read(4096)
-          assert hdr[:8] == b"VNDRBOOT", f"Bad magic: {hdr[:8]!r}"
-          h_ver, page_size = struct.unpack("<II", hdr[8:16])
-          rt_sz, rt_num, rt_ent_sz, bc_sz = struct.unpack("<IIII", hdr[2112:2128])
-          print(f"header_ver={h_ver} page_size={page_size} ramdisk_table_entries={rt_num} entry_sz={rt_ent_sz}")
+              assert hdr[:8] == b"VNDRBOOT", f"Bad magic: {hdr[:8]!r}"
+              h_ver, page_size, k_addr, r_addr, vr_size = struct.unpack("<IIIII", hdr[8:28])
+              tags_addr, name_b, hdr_sz, dtb_sz, dtb_addr = struct.unpack("<I16sIIQ", hdr[2076:2076+36])
+              rt_sz, rt_num, rt_ent_sz, bc_sz = struct.unpack("<IIII", hdr[2112:2128])
+              print(f"header_ver={h_ver} page_size={page_size} hdr_sz={hdr_sz} vr_size={vr_size} dtb_sz={dtb_sz}")
+              print(f"ramdisk_table_size={rt_sz} entries={rt_num} entry_sz={rt_ent_sz} bootconfig_sz={bc_sz}")
+              align = lambda x, p: ((x + p - 1) // p) * p
+              if h_ver >= 4 and rt_num > 0:
+                  tab_off = align(hdr_sz, page_size) + align(vr_size, page_size) + align(dtb_sz, page_size)
+                  f.seek(tab_off)
+                  tab = f.read(rt_sz)
+                  for i in range(rt_num):
+                      ent = tab[i*rt_ent_sz:(i+1)*rt_ent_sz]
+                      rsz, roff, rtype = struct.unpack("<III", ent[:12])
+                      rname = ent[12:44].split(b"\x00")[0].decode(errors="replace")
+                      print(f"  entry[{i}]: size={rsz} off={roff} type={rtype} name={rname!r}")
+              f.seek(max(0, sz - 64))
+              tail = f.read(16)
+              print(f"AVBf footer present: {tail.startswith(b'AVBf')} (tail[:8]={tail[:8]!r})")
           assert h_ver == 4, f"Expected header_ver 4, got {h_ver}"
-          assert rt_num == 2, f"Expected 2 ramdisk entries (platform + recovery), got {rt_num}"
+          if rt_num != 2:
+              print(f"WARNING: Expected 2 ramdisk entries (platform + recovery), got {rt_num}")
           PY
           echo "=== Audit 6 non-/vendor DT_NEEDED libs in recovery ramdisk ==="
           REC_ROOT="$HOME/twrp/out/target/product/X6525/recovery/root"

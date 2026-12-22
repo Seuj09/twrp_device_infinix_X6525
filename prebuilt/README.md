@@ -12,6 +12,9 @@
     `5.4.210-android12-9-667269-g856cdf2f247e-ab665`
   - `gpio-sprd.ko`, `gpio-eic-sprd.ko`, `gpio-pmic-eic-sprd.ko` do not exist in `vendor_dlkm_b.img` or `stock_vendor.img` (where `/lib/modules` is a symlink to `/vendor_dlkm/lib/modules`) — they are built into stock 5.4 `boot.img`.
   - Never copy modules from unofficial OrangeFox `vendor_boot_b.img` `entry[1]` (it contains mismatched `5.15.123` modules).
+- **Touch Host-Download firmware (`recovery/root/vendor/firmware/`):**
+  - Extracted from `stock_vendor.img` `/firmware/`: `hdl_firmware_00.img`, `hdl_firmware_01.img` (TD4160), `focaltech_ts_fw.bin`, `novatek_ts_fw.bin`.
+  - Loaded early via `write /sys/module/firmware_class/parameters/path /vendor/firmware` and `/lib/firmware` symlink in `init.recovery.X6525.rc`.
 - **Stock Android 13 Unisoc bootctrl & decryption blobs (`recovery/root/vendor/`, `1.79 MiB`):**
   - Extracted from `stock_vendor.img` (EROFS, `ro.vendor.build.security_patch=2024-05-05`):
     - `bin/`: `rpmbserver`, `sprdstorageproxyd`, `tee_rpc`

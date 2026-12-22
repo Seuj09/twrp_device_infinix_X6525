@@ -12,6 +12,8 @@ Reference: https://twrp.me/faq/OfficialMaintainer.html
 
 ## Before Testing / Submitting (Open Items)
 - [x] Stage verified `5.4.210-android12-9` `.ko` modules from `vendor_dlkm_b.img` (50 modules, including `spi-sprd.ko` for SPI3 touch, crypto `aes-ce-ccm`/`aes-neon-blk`/`sha1-ce`, `sprd_soc_thm`, `pwm-sprd`, `leds-sc27xx-bltc`/`ledtrig-pattern`; `gpio-sprd`/`gpio-eic-sprd`/`gpio-pmic-eic-sprd` are built into stock 5.4 `boot.img`).
+- [x] Stage 4 stock touch Host-Download firmware files (`hdl_firmware_00.img`, `hdl_firmware_01.img`, `focaltech_ts_fw.bin`, `novatek_ts_fw.bin`) into `recovery/root/vendor/firmware/` and configure `/sys/module/firmware_class/parameters/path` + `/lib/firmware` symlink before `insmod`.
+- [x] Dual eMMC (`201d0000.sdio`) + UFS (`20200000.ufs`) support via bootloader-supplied `${ro.boot.boot_devices}` in `init.recovery.X6525.rc` (keeping stock `recovery.fstab` `sysfs_path` untouched).
 - [x] Stage stock Android 13 `/vendor` decryption & bootctrl binaries, VINTF manifests, and 17 resolved vendor `.so` dependencies (`1.79 MiB`) from `stock_vendor.img` (`vendor.sprd.boot-hal-1-2`, `vendor.rpmbsvr`, `sprdstorageproxyd`, `tee_rpc`, `vendor.sprd.hardware.trusty-service`, `vendor.keymint-unisoc-2.0`, `vendor.gatekeeper-1-0`).
 - [x] Confirm exact `BOARD_SUPER_PARTITION_GROUPS` name via `lpdump` (`group_unisoc`, `5240782848` B, Virtual A/B `virtual_ab_device`).
 - [x] Confirm exact `TW_BRIGHTNESS_PATH` and `TW_MAX_BRIGHTNESS` via `/sys/class/backlight/*` on device (`sprd_backlight`, `max=4095`).

@@ -5,8 +5,10 @@
 import /init.recovery.usb.rc
 
 on early-init
-    setprop ro.boot.boot_devices soc/soc:ap-apb/201d0000.sdio
-    symlink /dev/block/platform/soc/soc:ap-apb/201d0000.sdio /dev/block/bootdevice
+    # Set direct kernel firmware lookup path before insmod so Host-Download
+    # touch drivers (TD4160/FT8722/FT8756/NT36xxx) load firmware without stalling.
+    write /sys/module/firmware_class/parameters/path /vendor/firmware
+    symlink /vendor/firmware /lib/firmware
 
     # Load essential Unisoc recovery modules extracted from stock vendor_dlkm_b.img
     # via scripts/extract_stock_x6525.sh into /vendor/lib/modules/.
@@ -75,8 +77,9 @@ on init
     setprop prepdecrypt.loglevel 2
 
 on fs
-    wait /dev/block/platform/soc/soc:ap-apb/201d0000.sdio
-    symlink /dev/block/platform/soc/soc:ap-apb/201d0000.sdio /dev/block/bootdevice
+    # Support both eMMC (201d0000.sdio) and UFS (20200000.ufs) X6525 hardware variants
+    wait /dev/block/platform/${ro.boot.boot_devices}
+    symlink /dev/block/platform/${ro.boot.boot_devices} /dev/block/bootdevice
 
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
     install_keyring
