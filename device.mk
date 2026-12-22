@@ -55,5 +55,11 @@ PRODUCT_SHIPPING_API_LEVEL := 32
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilt/dtb.img:dtb.img
 
+# Platform vendor_ramdisk (entry[0]) GSI AVB pubkeys
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/vendor_ramdisk/first_stage_ramdisk/avb/q-gsi.avbpubkey:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/avb/q-gsi.avbpubkey \
+    $(LOCAL_PATH)/prebuilt/vendor_ramdisk/first_stage_ramdisk/avb/r-gsi.avbpubkey:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/avb/r-gsi.avbpubkey \
+    $(LOCAL_PATH)/prebuilt/vendor_ramdisk/first_stage_ramdisk/avb/s-gsi.avbpubkey:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/avb/s-gsi.avbpubkey
+
 # Inherit any extracted vendor blobs when present
 $(call inherit-product-if-exists, $(LOCAL_PATH)/vendor_blobs.mk)
