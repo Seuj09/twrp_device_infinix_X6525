@@ -136,16 +136,16 @@ fi
 MOD_DST="${TREE_DIR}/recovery/root/vendor/lib/modules"
 mkdir -p "${MOD_DST}"
 REQ_MODS=(
-    tran_hwinfo.ko sprd_soc_id.ko apsys-dvfs.ko unisoc-iommu.ko sprd-gsp.ko sprd-drm.ko
-    adaptive-ts.ko aw32257_charger.ko switch_class.ko extcon-usb-gpio.ko
-    focaltech_ft8722.ko trusty-tui.ko focaltech_ft8756_spi_ts.ko ion_ipc_trusty.ko
-    ion_cma_heap.ko musb_hdrc.ko sprd_usbpinmux_qogirl6.ko sprd_tcpm.ko
-    phy-sprd-commonphy.ko sc27xx_typec.ko musb_sprd.ko nvt_nt36xxx_spi_ts.ko
-    omnivision_td4160.ko sprd-bc1p2.ko phy-sprd-qogirl6.ko pinctrl-sprd.ko
-    pinctrl-sprd-qogirl6.ko sc27xx-poweroff.ko sc27xx-vibra.ko sc27xx_adc.ko
-    sprd_battery_info.ko sprd-charger-manager.ko sc27xx_fuel_gauge.ko sc27xx_pd.ko
-    sc27xx_tsensor_thermal.ko virt-dma.ko sprd-dma.ko sprd-ion.ko sprd_pmic_syscon.ko
-    sprd_thermal.ko thermal-generic-adc.ko tran_charger.ko
+    tran_hwinfo.ko sprd_soc_id.ko pinctrl-sprd.ko pinctrl-sprd-qogirl6.ko sprd_pmic_syscon.ko
+    spi-sprd.ko virt-dma.ko sprd-dma.ko apsys-dvfs.ko unisoc-iommu.ko sprd-gsp.ko sprd-drm.ko
+    adaptive-ts.ko aes-ce-ccm.ko aes-neon-blk.ko aw32257_charger.ko switch_class.ko
+    extcon-usb-gpio.ko focaltech_ft8722.ko trusty-tui.ko focaltech_ft8756_spi_ts.ko
+    ion_ipc_trusty.ko ion_cma_heap.ko leds-sc27xx-bltc.ko ledtrig-pattern.ko musb_hdrc.ko
+    sprd_usbpinmux_qogirl6.ko sprd_tcpm.ko phy-sprd-commonphy.ko sc27xx_typec.ko musb_sprd.ko
+    nvt_nt36xxx_spi_ts.ko omnivision_td4160.ko sprd-bc1p2.ko phy-sprd-qogirl6.ko pwm-sprd.ko
+    sc27xx-poweroff.ko sc27xx-vibra.ko sc27xx_adc.ko sprd_battery_info.ko sprd-charger-manager.ko
+    sc27xx_fuel_gauge.ko sc27xx_pd.ko sc27xx_tsensor_thermal.ko sha1-ce.ko sprd-ion.ko
+    sprd_soc_thm.ko sprd_thermal.ko thermal-generic-adc.ko tran_charger.ko
 )
 
 copied=0

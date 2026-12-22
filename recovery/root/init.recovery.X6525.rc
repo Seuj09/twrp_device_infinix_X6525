@@ -10,56 +10,63 @@ on early-init
 
     # Load essential Unisoc recovery modules extracted from stock vendor_dlkm_b.img
     # via scripts/extract_stock_x6525.sh into /vendor/lib/modules/.
-    # Topologically ordered from stock vendor_dlkm modules.dep (42 modules).
-    # Note: gpio-sprd/gpio-eic-sprd/gpio-pmic-eic-sprd are absent from both
-    # vendor_dlkm_b.img and stock_vendor.img (built into stock 5.4 boot.img).
-    exec u:r:recovery:s0 -- /system/bin/sh -c "
-        for m in \
-            tran_hwinfo.ko \
-            sprd_soc_id.ko \
-            apsys-dvfs.ko \
-            unisoc-iommu.ko \
-            sprd-gsp.ko \
-            sprd-drm.ko \
-            adaptive-ts.ko \
-            aw32257_charger.ko \
-            switch_class.ko \
-            extcon-usb-gpio.ko \
-            focaltech_ft8722.ko \
-            trusty-tui.ko \
-            focaltech_ft8756_spi_ts.ko \
-            ion_ipc_trusty.ko \
-            ion_cma_heap.ko \
-            musb_hdrc.ko \
-            sprd_usbpinmux_qogirl6.ko \
-            sprd_tcpm.ko \
-            phy-sprd-commonphy.ko \
-            sc27xx_typec.ko \
-            musb_sprd.ko \
-            nvt_nt36xxx_spi_ts.ko \
-            omnivision_td4160.ko \
-            sprd-bc1p2.ko \
-            phy-sprd-qogirl6.ko \
-            pinctrl-sprd.ko \
-            pinctrl-sprd-qogirl6.ko \
-            sc27xx-poweroff.ko \
-            sc27xx-vibra.ko \
-            sc27xx_adc.ko \
-            sprd_battery_info.ko \
-            sprd-charger-manager.ko \
-            sc27xx_fuel_gauge.ko \
-            sc27xx_pd.ko \
-            sc27xx_tsensor_thermal.ko \
-            virt-dma.ko \
-            sprd-dma.ko \
-            sprd-ion.ko \
-            sprd_pmic_syscon.ko \
-            sprd_thermal.ko \
-            thermal-generic-adc.ko \
-            tran_charger.ko; do
-            [ -f /vendor/lib/modules/\$m ] && insmod /vendor/lib/modules/\$m || true
-        done
-    "
+    # Native init `insmod` (topologically ordered from stock modules.dep, 50 modules).
+    # spi-sprd.ko loads BEFORE all touch drivers (TD4160/FT8756/NT36xxx sit on SPI3).
+    # Note: gpio-sprd/gpio-eic-sprd/gpio-pmic-eic-sprd are built into stock 5.4 boot.img.
+    insmod /vendor/lib/modules/tran_hwinfo.ko
+    insmod /vendor/lib/modules/sprd_soc_id.ko
+    insmod /vendor/lib/modules/pinctrl-sprd.ko
+    insmod /vendor/lib/modules/pinctrl-sprd-qogirl6.ko
+    insmod /vendor/lib/modules/sprd_pmic_syscon.ko
+    insmod /vendor/lib/modules/spi-sprd.ko
+    insmod /vendor/lib/modules/virt-dma.ko
+    insmod /vendor/lib/modules/sprd-dma.ko
+    insmod /vendor/lib/modules/apsys-dvfs.ko
+    insmod /vendor/lib/modules/unisoc-iommu.ko
+    insmod /vendor/lib/modules/sprd-gsp.ko
+    insmod /vendor/lib/modules/sprd-drm.ko
+    insmod /vendor/lib/modules/adaptive-ts.ko
+    insmod /vendor/lib/modules/aes-ce-ccm.ko
+    insmod /vendor/lib/modules/aes-neon-blk.ko
+    insmod /vendor/lib/modules/aw32257_charger.ko
+    insmod /vendor/lib/modules/switch_class.ko
+    insmod /vendor/lib/modules/extcon-usb-gpio.ko
+    insmod /vendor/lib/modules/focaltech_ft8722.ko
+    insmod /vendor/lib/modules/trusty-tui.ko
+    insmod /vendor/lib/modules/focaltech_ft8756_spi_ts.ko
+    insmod /vendor/lib/modules/ion_ipc_trusty.ko
+    insmod /vendor/lib/modules/ion_cma_heap.ko
+    insmod /vendor/lib/modules/leds-sc27xx-bltc.ko
+    insmod /vendor/lib/modules/ledtrig-pattern.ko
+    insmod /vendor/lib/modules/musb_hdrc.ko
+    insmod /vendor/lib/modules/sprd_usbpinmux_qogirl6.ko
+    insmod /vendor/lib/modules/sprd_tcpm.ko
+    insmod /vendor/lib/modules/phy-sprd-commonphy.ko
+    insmod /vendor/lib/modules/sc27xx_typec.ko
+    insmod /vendor/lib/modules/musb_sprd.ko
+    insmod /vendor/lib/modules/nvt_nt36xxx_spi_ts.ko
+    insmod /vendor/lib/modules/omnivision_td4160.ko
+    insmod /vendor/lib/modules/sprd-bc1p2.ko
+    insmod /vendor/lib/modules/phy-sprd-qogirl6.ko
+    insmod /vendor/lib/modules/pwm-sprd.ko
+    insmod /vendor/lib/modules/sc27xx-poweroff.ko
+    insmod /vendor/lib/modules/sc27xx-vibra.ko
+    insmod /vendor/lib/modules/sc27xx_adc.ko
+    insmod /vendor/lib/modules/sprd_battery_info.ko
+    insmod /vendor/lib/modules/sprd-charger-manager.ko
+    insmod /vendor/lib/modules/sc27xx_fuel_gauge.ko
+    insmod /vendor/lib/modules/sc27xx_pd.ko
+    insmod /vendor/lib/modules/sc27xx_tsensor_thermal.ko
+    insmod /vendor/lib/modules/sha1-ce.ko
+    insmod /vendor/lib/modules/sprd-ion.ko
+    insmod /vendor/lib/modules/sprd_soc_thm.ko
+    insmod /vendor/lib/modules/sprd_thermal.ko
+    insmod /vendor/lib/modules/thermal-generic-adc.ko
+    insmod /vendor/lib/modules/tran_charger.ko
+    setprop twrp.modules.loaded 1
+
+on boot
+    chmod 0666 /sys/devices/platform/tran_charger/OTG_CTL
 
 on init
     setprop ro.crypto.state encrypted

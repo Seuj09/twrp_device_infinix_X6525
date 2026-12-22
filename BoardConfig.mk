@@ -106,6 +106,8 @@ BOOT_SECURITY_PATCH := 2025-10-01
 
 # TWRP UI (720x1612 HD+, 3 stock panel variants: td4160_hx, td4160_txd, ft8057s_dpt)
 TW_THEME := portrait_hdpi
+TARGET_SCREEN_WIDTH := 720
+TARGET_SCREEN_HEIGHT := 1612
 DEVICE_SCREEN_WIDTH := 720
 DEVICE_SCREEN_HEIGHT := 1612
 TW_SCREEN_BLANK_ON_BOOT := true
@@ -117,6 +119,13 @@ TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
 TW_MAX_BRIGHTNESS := 4095
 TW_DEFAULT_BRIGHTNESS := 2048
+
+# Hardware checklist flags (CPU temp verified live: thermal_zone15 = soc-thmzone)
+TW_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone15/temp"
+TW_INCLUDE_NTFS_3G := true
+TARGET_USE_CUSTOM_LUN_FILE_PATH := "/config/usb_gadget/g1/functions/mass_storage.0/lun.%d/file"
+TW_HAS_MTP := true
+TW_SUPPORT_INPUT_AIDL_HAPTICS := false
 
 # Crypto / FBEv2 + metadata decryption
 TW_INCLUDE_CRYPTO := true

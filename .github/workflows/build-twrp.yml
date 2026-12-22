@@ -69,9 +69,10 @@ jobs:
         run: |
           cd "$HOME/twrp"
           export ALLOW_MISSING_DEPENDENCIES=true
-          set +e
+          set -e
           source build/envsetup.sh
           lunch "${PRODUCT_NAME}-eng"
+          set +e
           mka vendorbootimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
           rc=${PIPESTATUS[0]}
           set -e
@@ -96,6 +97,22 @@ jobs:
           assert h_ver == 4, f"Expected header_ver 4, got {h_ver}"
           assert rt_num == 2, f"Expected 2 ramdisk entries (platform + recovery), got {rt_num}"
           PY
+          echo "=== Audit 6 non-/vendor DT_NEEDED libs in recovery ramdisk ==="
+          REC_ROOT="$HOME/twrp/out/target/product/X6525/recovery/root"
+          for lib in \
+            android.hardware.common-V2-ndk.so \
+            android.hardware.security.keymint-V2-ndk.so \
+            android.hardware.security.secureclock-V1-ndk.so \
+            android.hardware.security.sharedsecret-V1-ndk.so \
+            libclang_rt.ubsan_standalone-aarch64-android.so \
+            libgatekeeper.so; do
+            hit="$(find "$REC_ROOT" -name "$lib" 2>/dev/null | head -n 1 || true)"
+            if [ -n "$hit" ]; then
+              echo "  FOUND:   $lib -> $hit"
+            else
+              echo "  MISSING: $lib"
+            fi
+          done
           cp "$IMG" "$GITHUB_WORKSPACE/vendor_boot.img"
 
       - name: Upload vendor_boot.img artifact

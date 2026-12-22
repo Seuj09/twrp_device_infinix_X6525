@@ -47,8 +47,9 @@ PRODUCT_PACKAGES += \
     libkeymaster41 \
     libpuresoftkeymasterdevice
 
-# Shipping API level (Android 13 / T)
-PRODUCT_SHIPPING_API_LEVEL := 33
+# Shipping API level (set to 32 for twrp-12.1 BOARD_SYSTEMSDK_VERSIONS compatibility;
+# stock X6525 launched on Android 13 / API 33)
+PRODUCT_SHIPPING_API_LEVEL := 32
 
 # Inherit any extracted vendor blobs when present
 $(call inherit-product-if-exists, $(LOCAL_PATH)/vendor_blobs.mk)

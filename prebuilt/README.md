@@ -5,8 +5,9 @@
   - Outer format: Android DT Table (`dt_table_header`, magic `0xd7b7ab1e`, `entry_cnt=1`, `entries_off=32`, `entry_sz=32`, `total_sz=122690`).
   - Inner FDT at offset `64`: magic `0xd00dfeed`, `totalsize=122626` (`Spreadtrum UMS9230 1H10 SoC`).
   - Kept verbatim as a DT table because Unisoc LK/U-Boot parses `0xd7b7ab1e` directly and `mkbootimg --dtb` copies it byte-for-byte.
-- **Kernel modules (`recovery/root/vendor/lib/modules/`, 42 modules, `5.3M`):**
+- **Kernel modules (`recovery/root/vendor/lib/modules/`, 50 modules):**
   - Unpacked from genuine stock `vendor_dlkm_b.img` (EROFS, magic `0xe0f5e1e2`).
+  - Includes `spi-sprd.ko` (SPI3 bus required before touch drivers), crypto acceleration (`aes-ce-ccm.ko`, `aes-neon-blk.ko`, `sha1-ce.ko`), `sprd_soc_thm.ko`, `pwm-sprd.ko`, and `leds-sc27xx-bltc.ko`/`ledtrig-pattern.ko`.
   - All `.ko` files match stock `X6525 V1964/boot.img` vermagic:
     `5.4.210-android12-9-667269-g856cdf2f247e-ab665`
   - `gpio-sprd.ko`, `gpio-eic-sprd.ko`, `gpio-pmic-eic-sprd.ko` do not exist in `vendor_dlkm_b.img` or `stock_vendor.img` (where `/lib/modules` is a symlink to `/vendor_dlkm/lib/modules`) — they are built into stock 5.4 `boot.img`.

@@ -11,11 +11,14 @@ Reference: https://twrp.me/faq/OfficialMaintainer.html
 - **Panels:** 3 stock variants (`lcd_td4160_hx`, `lcd_td4160_txd`, `lcd_ft8057s_dpt`), `720x1612` HD+.
 
 ## Before Testing / Submitting (Open Items)
-- [x] Stage verified `5.4.210-android12-9` `.ko` modules from `vendor_dlkm_b.img` (42 modules, `5.3M`; `gpio-sprd`/`gpio-eic-sprd`/`gpio-pmic-eic-sprd` are built into stock 5.4 `boot.img`).
+- [x] Stage verified `5.4.210-android12-9` `.ko` modules from `vendor_dlkm_b.img` (50 modules, including `spi-sprd.ko` for SPI3 touch, crypto `aes-ce-ccm`/`aes-neon-blk`/`sha1-ce`, `sprd_soc_thm`, `pwm-sprd`, `leds-sc27xx-bltc`/`ledtrig-pattern`; `gpio-sprd`/`gpio-eic-sprd`/`gpio-pmic-eic-sprd` are built into stock 5.4 `boot.img`).
 - [x] Stage stock Android 13 `/vendor` decryption & bootctrl binaries, VINTF manifests, and 17 resolved vendor `.so` dependencies (`1.79 MiB`) from `stock_vendor.img` (`vendor.sprd.boot-hal-1-2`, `vendor.rpmbsvr`, `sprdstorageproxyd`, `tee_rpc`, `vendor.sprd.hardware.trusty-service`, `vendor.keymint-unisoc-2.0`, `vendor.gatekeeper-1-0`).
 - [x] Confirm exact `BOARD_SUPER_PARTITION_GROUPS` name via `lpdump` (`group_unisoc`, `5240782848` B, Virtual A/B `virtual_ab_device`).
 - [x] Confirm exact `TW_BRIGHTNESS_PATH` and `TW_MAX_BRIGHTNESS` via `/sys/class/backlight/*` on device (`sprd_backlight`, `max=4095`).
-- [x] Confirm exact UDC controller path under `/sys/class/udc/*` for USB configfs (`musb-hdrc.1.auto`).
+- [x] Confirm exact UDC controller path under `/sys/class/udc/*` for USB configfs (`musb-hdrc.1.auto`), plus `sideload`, `mtp`, `mass_storage`, and `mass_storage,adb` configfs triggers.
+- [x] Confirm live thermal/battery sysfs nodes (`thermal_zone15` = `soc-thmzone`, `/sys/class/power_supply/battery` + `sc27xx-fgu`) and enable `TW_INCLUDE_NTFS_3G`, `TW_HAS_MTP`, `TARGET_USE_CUSTOM_LUN_FILE_PATH`, and `TARGET_SCREEN_WIDTH`/`HEIGHT`.
+- [x] Convert `init.recovery.X6525.rc` from multiline `exec` loop to native Android `init` `insmod` statements (50 modules, `spi-sprd.ko` before touch drivers) and add `OTG_CTL` chmod.
+- [x] Fix `twrp-12.1` build blocker: `PRODUCT_SHIPPING_API_LEVEL := 32` (`BOARD_SYSTEMSDK_VERSIONS=32`) and strict `set -e` around `lunch`.
 - [ ] Verify clean build in GitHub Actions (`.github/workflows/build-twrp.yml`, zero out-of-tree patches to `bootable/recovery`).
 - [ ] Verify on `twrp-12.1` build/boot whether these 6 non-`/vendor` system/VNDK v33 `.so` dependencies are present in the recovery ramdisk (otherwise pull from stock `/system` or target `twrp-14.1`):
   - `android.hardware.common-V2-ndk.so`
