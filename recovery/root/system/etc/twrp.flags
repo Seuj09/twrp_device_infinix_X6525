@@ -1,0 +1,31 @@
+# TWRP partition flags for Infinix Smart 8 (X6525 / UMS9230)
+# <mount_point>        <fstype>   <device>                                       <device2>                  <flags>
+
+# A/B core images
+/boot                  emmc       /dev/block/by-name/boot                                                   flags=slotselect;display="Boot";backup=1;flashimg=1
+/vendor_boot           emmc       /dev/block/by-name/vendor_boot                                            flags=slotselect;display="Vendor Boot";backup=1;flashimg=1
+/dtbo                  emmc       /dev/block/by-name/dtbo                                                   flags=slotselect;display="DTBO";backup=1;flashimg=1
+/init_boot             emmc       /dev/block/by-name/init_boot                                              flags=slotselect;display="Init Boot";backup=1;flashimg=1
+
+# AVB / vbmeta partitions
+/vbmeta                emmc       /dev/block/by-name/vbmeta                                                 flags=slotselect;display="VBMeta";backup=1;flashimg=1
+/vbmeta_system         emmc       /dev/block/by-name/vbmeta_system                                          flags=slotselect;display="VBMeta System";backup=1;flashimg=1
+/vbmeta_vendor         emmc       /dev/block/by-name/vbmeta_vendor                                          flags=slotselect;display="VBMeta Vendor";backup=1;flashimg=1
+/vbmeta_product        emmc       /dev/block/by-name/vbmeta_product                                         flags=slotselect;display="VBMeta Product";backup=1;flashimg=1
+/vbmeta_system_ext     emmc       /dev/block/by-name/vbmeta_system_ext                                      flags=slotselect;display="VBMeta System Ext";backup=1;flashimg=1
+/vbmeta_odm            emmc       /dev/block/by-name/vbmeta_odm                                             flags=slotselect;display="VBMeta ODM";backup=1;flashimg=1
+
+# Super image backup/flash
+/super_image           emmc       /dev/block/by-name/super                                                  flags=display="Super";backup=1;flashimg=1
+
+# Device-specific partitions
+/metadata              f2fs       /dev/block/by-name/metadata                                               flags=display="Metadata";backup=1;wipeingui
+/cache                 ext4       /dev/block/by-name/cache                                                  flags=display="Cache";backup=0;wipeingui
+/persist               emmc       /dev/block/by-name/persist                                                flags=display="Persist";backup=1
+/prodnv                ext4       /dev/block/by-name/prodnv                                                 flags=display="ProdNV";backup=1
+/tranfs                ext4       /dev/block/by-name/tranfs                                                 flags=display="TranFS";backup=1
+/misc                  emmc       /dev/block/by-name/misc                                                   flags=display="Misc"
+
+# Removable storage
+/external_sd           auto       /dev/block/mmcblk1p1                           /dev/block/mmcblk1         flags=display="MicroSD Card";storage;wipeingui;removable
+/usb_otg               auto       /dev/block/sda1                                /dev/block/sda             flags=display="USB-OTG";storage;wipeingui;removable

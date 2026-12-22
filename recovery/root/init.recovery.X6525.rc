@@ -1,0 +1,104 @@
+# Recovery init script for Infinix Smart 8 (X6525 / UMS9230)
+# All kernel modules loaded here MUST match stock boot.img vermagic:
+#   5.4.210-android12-9-667269-g856cdf2f247e-ab665
+
+import /init.recovery.usb.rc
+
+on early-init
+    setprop ro.boot.boot_devices soc/soc:ap-apb/201d0000.sdio
+    symlink /dev/block/platform/soc/soc:ap-apb/201d0000.sdio /dev/block/bootdevice
+
+    # Load essential Unisoc recovery modules extracted from stock vendor_dlkm_b.img
+    # via scripts/extract_stock_x6525.sh into /vendor/lib/modules/.
+    # [UNVERIFIED — verify exact dependency order from vendor_dlkm modules.dep]
+    exec u:r:recovery:s0 -- /system/bin/sh -c "
+        for m in \
+            pinctrl-sprd.ko \
+            pinctrl-sprd-qogirl6.ko \
+            gpio-sprd.ko \
+            gpio-eic-sprd.ko \
+            gpio-pmic-eic-sprd.ko \
+            sprd_pmic_syscon.ko \
+            sc27xx_adc.ko \
+            sc27xx-poweroff.ko \
+            sc27xx-vibra.ko \
+            sc27xx_tsensor_thermal.ko \
+            sprd_thermal.ko \
+            thermal-generic-adc.ko \
+            virt-dma.ko \
+            sprd-dma.ko \
+            ion_ipc_trusty.ko \
+            ion_cma_heap.ko \
+            sprd-ion.ko \
+            unisoc-iommu.ko \
+            trusty-tui.ko \
+            apsys-dvfs.ko \
+            sprd-gsp.ko \
+            sprd-drm.ko \
+            extcon-usb-gpio.ko \
+            sprd_usbpinmux_qogirl6.ko \
+            phy-sprd-commonphy.ko \
+            phy-sprd-qogirl6.ko \
+            sc27xx_typec.ko \
+            sc27xx_pd.ko \
+            musb_hdrc.ko \
+            musb_sprd.ko \
+            aw32257_charger.ko \
+            tran_charger.ko \
+            sprd-charger-manager.ko \
+            sc27xx_fuel_gauge.ko \
+            adaptive-ts.ko \
+            omnivision_td4160.ko \
+            focaltech_ft8722.ko \
+            focaltech_ft8756_spi_ts.ko \
+            nvt_nt36xxx_spi_ts.ko; do
+            [ -f /vendor/lib/modules/\$m ] && insmod /vendor/lib/modules/\$m || true
+        done
+    "
+
+on init
+    setprop ro.crypto.state encrypted
+    setprop ro.crypto.type file
+    setprop ro.crypto.volume.filenames_mode aes-256-cts
+    setprop prepdecrypt.loglevel 2
+
+on fs
+    wait /dev/block/platform/soc/soc:ap-apb/201d0000.sdio
+    symlink /dev/block/platform/soc/soc:ap-apb/201d0000.sdio /dev/block/bootdevice
+
+on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
+    install_keyring
+
+on property:twrp.modules.loaded=true
+    start vendor.sprd.hardware.trusty-service
+    start vendor.keymint-unisoc-2.0
+    start vendor.gatekeeper-1-0
+
+# Stock Android 13 Unisoc decryption service stubs
+# [UNVERIFIED — finalize exact binary paths, arguments, user/group, and sockets
+#  from clean stock /vendor/etc/init/*.rc via scripts/extract_stock_x6525.sh]
+service vendor.sprd.hardware.trusty-service /vendor/bin/hw/vendor.sprd.hardware.trusty-service
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service vendor.keymint-unisoc-2.0 /vendor/bin/hw/android.hardware.security.keymint-service.unisoc
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service.trusty
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+# [UNVERIFIED — confirm if stock /vendor uses rpmb/storageproxyd for Trusty RPMB]
+# service storageproxyd /vendor/bin/storageproxyd
+#     user root
+#     group root
+#     disabled
+#     seclabel u:r:recovery:s0

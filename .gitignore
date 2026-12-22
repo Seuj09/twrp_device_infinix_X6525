@@ -1,0 +1,7 @@
+# Local stock staging & temporary build outputs
+.stock_work/
+*.img.tmp
+*.zip
+__pycache__/
+*.pyc
+.DS_Store

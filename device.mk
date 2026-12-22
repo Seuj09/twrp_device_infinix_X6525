@@ -1,0 +1,54 @@
+#
+# Copyright (C) 2026 The Team Win Recovery Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+LOCAL_PATH := device/infinix/X6525
+
+# Dynamic partitions
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# A/B support
+AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS += \
+    boot \
+    dtbo \
+    odm \
+    product \
+    system \
+    system_ext \
+    vendor \
+    vendor_boot \
+    vendor_dlkm
+
+# Boot control & update engine
+PRODUCT_PACKAGES += \
+    android.hardware.boot@1.2-impl \
+    android.hardware.boot@1.2-impl.recovery \
+    android.hardware.boot@1.2-service \
+    bootctrl.default \
+    update_engine \
+    update_engine_sideload \
+    update_verifier
+
+# Fastbootd
+PRODUCT_PACKAGES += \
+    fastbootd
+
+# Crypto / FBE helpers
+# NOTE: Stock X6525 uses Unisoc AIDL KeyMint 2.0 (vendor.keymint-unisoc-2.0),
+# HIDL Gatekeeper 1.0 (vendor.gatekeeper-1-0), and Trusty
+# (vendor.sprd.hardware.trusty-service). Extract the genuine stock Android 13
+# /vendor binaries, libraries, VINTF manifests, and init .rc files with
+# scripts/extract_stock_x6525.sh into recovery/root/vendor/.
+PRODUCT_PACKAGES += \
+    libkeymaster4 \
+    libkeymaster41 \
+    libpuresoftkeymasterdevice
+
+# Shipping API level (Android 13 / T)
+PRODUCT_SHIPPING_API_LEVEL := 33
+
+# Inherit any extracted vendor blobs when present
+$(call inherit-product-if-exists, $(LOCAL_PATH)/vendor_blobs.mk)
