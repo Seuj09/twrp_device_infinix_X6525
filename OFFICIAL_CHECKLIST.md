@@ -11,11 +11,20 @@ Reference: https://twrp.me/faq/OfficialMaintainer.html
 - **Panels:** 3 stock variants (`lcd_td4160_hx`, `lcd_td4160_txd`, `lcd_ft8057s_dpt`), `720x1612` HD+.
 
 ## Before Testing / Submitting (Open Items)
-- [ ] Run `scripts/extract_stock_x6525.sh` with `stock_boot.img`, `vendor_boot_b.img`, `vendor_dlkm_b.img`, and pulled stock `/vendor` to stage verified `5.4.210-android12-9` `.ko` modules and finalize Unisoc KeyMint 2.0 / Gatekeeper 1.0 / Trusty / `storageproxyd` binaries, VINTF manifests, and init `.rc` definitions.
-- [ ] Confirm exact `BOARD_SUPER_PARTITION_GROUPS` name via `lpdump` on device.
-- [ ] Confirm exact `TW_BRIGHTNESS_PATH` and `TW_MAX_BRIGHTNESS` via `/sys/class/backlight/*` on device (DTS `oled-backlight` default is `2650`).
-- [ ] Confirm exact UDC controller path under `/sys/class/udc/*` for USB configfs.
+- [x] Stage verified `5.4.210-android12-9` `.ko` modules from `vendor_dlkm_b.img` (42 modules, `5.3M`; `gpio-sprd`/`gpio-eic-sprd`/`gpio-pmic-eic-sprd` are built into stock 5.4 `boot.img`).
+- [x] Stage stock Android 13 `/vendor` decryption & bootctrl binaries, VINTF manifests, and 17 resolved vendor `.so` dependencies (`1.79 MiB`) from `stock_vendor.img` (`vendor.sprd.boot-hal-1-2`, `vendor.rpmbsvr`, `sprdstorageproxyd`, `tee_rpc`, `vendor.sprd.hardware.trusty-service`, `vendor.keymint-unisoc-2.0`, `vendor.gatekeeper-1-0`).
+- [x] Confirm exact `BOARD_SUPER_PARTITION_GROUPS` name via `lpdump` (`group_unisoc`, `5240782848` B, Virtual A/B `virtual_ab_device`).
+- [x] Confirm exact `TW_BRIGHTNESS_PATH` and `TW_MAX_BRIGHTNESS` via `/sys/class/backlight/*` on device (`sprd_backlight`, `max=4095`).
+- [x] Confirm exact UDC controller path under `/sys/class/udc/*` for USB configfs (`musb-hdrc.1.auto`).
 - [ ] Verify clean build in GitHub Actions (`.github/workflows/build-twrp.yml`, zero out-of-tree patches to `bootable/recovery`).
+- [ ] Verify on `twrp-12.1` build/boot whether these 6 non-`/vendor` system/VNDK v33 `.so` dependencies are present in the recovery ramdisk (otherwise pull from stock `/system` or target `twrp-14.1`):
+  - `android.hardware.common-V2-ndk.so`
+  - `android.hardware.security.keymint-V2-ndk.so` (Android 13 KeyMint v2)
+  - `android.hardware.security.secureclock-V1-ndk.so`
+  - `android.hardware.security.sharedsecret-V1-ndk.so`
+  - `libclang_rt.ubsan_standalone-aarch64-android.so`
+  - `libgatekeeper.so`
+- [ ] Note on `bootctrl`: `device.mk` builds AOSP `bootctrl.default` + `android.hardware.boot@1.2-impl.recovery`; stock `stock_vendor.img` also ships `lib64/hw/unisoc.bootctrl.so` if vendor bootctrl is needed during slot-switching tests.
 
 ## Official Functional Checklist (`twrp.me/faq/OfficialMaintainer.html`)
 

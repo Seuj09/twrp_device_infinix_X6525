@@ -66,11 +66,10 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 104857600
 BOARD_DTBOIMAGE_PARTITION_SIZE := 8388608
 BOARD_SUPER_PARTITION_SIZE := 5242880000
 
-# Dynamic partitions
-# [UNVERIFIED — confirm exact group name via `lpdump` on device]
-BOARD_SUPER_PARTITION_GROUPS := unisoc_dynamic_partitions
-BOARD_UNISOC_DYNAMIC_PARTITIONS_SIZE := 5238685696 # BOARD_SUPER_PARTITION_SIZE - 4 MiB
-BOARD_UNISOC_DYNAMIC_PARTITIONS_PARTITION_LIST := \
+# Dynamic partitions (verified from live lpdump: group_unisoc_a / group_unisoc_b)
+BOARD_SUPER_PARTITION_GROUPS := group_unisoc
+BOARD_GROUP_UNISOC_SIZE := 5240782848
+BOARD_GROUP_UNISOC_PARTITION_LIST := \
     system \
     system_ext \
     vendor \
@@ -78,8 +77,9 @@ BOARD_UNISOC_DYNAMIC_PARTITIONS_PARTITION_LIST := \
     product \
     vendor_dlkm
 
-# A/B & Metadata
+# A/B, Virtual A/B & Metadata (verified from live lpdump: virtual_ab_device)
 AB_OTA_UPDATER := true
+ENABLE_VIRTUAL_AB := true
 BOARD_USES_METADATA_PARTITION := true
 BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 
@@ -113,11 +113,10 @@ TW_NO_SCREEN_BLANK := false
 TW_EXTRA_LANGUAGES := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
 
-# Backlight (DTS oled-backlight default-brightness-level = <2650> / 0xa5a)
-# [UNVERIFIED — confirm exact sysfs backlight node & max_brightness on device]
-# TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
-# TW_MAX_BRIGHTNESS := 4095
-# TW_DEFAULT_BRIGHTNESS := 2650
+# Backlight (verified live from /sys/class/backlight/sprd_backlight: max=4095)
+TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
+TW_MAX_BRIGHTNESS := 4095
+TW_DEFAULT_BRIGHTNESS := 2048
 
 # Crypto / FBEv2 + metadata decryption
 TW_INCLUDE_CRYPTO := true

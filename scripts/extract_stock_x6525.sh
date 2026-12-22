@@ -2,7 +2,7 @@
 # Read-only stock asset extractor for Infinix Smart 8 (X6525 / UMS9230).
 # Validates stock boot.img, extracts verbatim DT table prebuilt/dtb.img,
 # unpacks EROFS/ext4 vendor_dlkm_b.img (enforcing 5.4.210-android12-9 vermagic),
-# and inspects stock Android 13 /vendor decryption blobs via readelf -d.
+# and inspects stock Android 13 /vendor dir or EROFS stock_vendor.img via readelf -d.
 
 set -euo pipefail
 
@@ -17,13 +17,13 @@ VENDOR_ROOT="${4:-}"
 usage() {
     cat <<EOF
 Usage:
-  $0 <stock_boot.img> <vendor_boot_b.img> <vendor_dlkm_b.img> [vendor_root_dir]
+  $0 <stock_boot.img> <vendor_boot_b.img> <vendor_dlkm_b.img> [vendor_root_dir|stock_vendor.img]
 
 Example:
   $0 .stock_work/stock_boot.img \\
      /storage/emulated/0/x6525_slotb_backup/vendor_boot_b.img \\
      /storage/emulated/0/x6525_slotb_backup/vendor_dlkm_b.img \\
-     /path/to/pulled/vendor
+     /storage/emulated/0/stock_vendor.img
 EOF
 }
 
@@ -111,8 +111,20 @@ PY
 echo "    Detected filesystem: ${FS_TYPE}"
 
 if [[ "${FS_TYPE}" == "erofs" ]]; then
-    command -v fsck.erofs >/dev/null || { echo "ERROR: fsck.erofs not found"; exit 1; }
-    fsck.erofs --extract="${DLKM_OUT}" "${VENDOR_DLKM_IMG}"
+    FSCK_EROFS=""
+    for cand in "${TREE_DIR}/.stock_work/erofs-utils/fsck/fsck.erofs" "$(command -v fsck.erofs || true)"; do
+        if [[ -n "${cand}" && -x "${cand}" ]] && "${cand}" --help 2>&1 | grep -q -- '--extract='; then
+            FSCK_EROFS="${cand}"
+            break
+        fi
+    done
+    if [[ -z "${FSCK_EROFS}" ]]; then
+        echo "ERROR: No fsck.erofs supporting --extract=DIR found (erofs-utils 1.4 only supports integrity checks)."
+        echo "       Build upstream erofs-utils (>=1.5) in .stock_work/erofs-utils first."
+        exit 1
+    fi
+    echo "    Using: ${FSCK_EROFS}"
+    "${FSCK_EROFS}" --extract="${DLKM_OUT}" "${VENDOR_DLKM_IMG}"
 elif [[ "${FS_TYPE}" == "ext4" ]]; then
     command -v debugfs >/dev/null || { echo "ERROR: debugfs not found"; exit 1; }
     debugfs -R "rdump / ${DLKM_OUT}" "${VENDOR_DLKM_IMG}"
@@ -124,15 +136,16 @@ fi
 MOD_DST="${TREE_DIR}/recovery/root/vendor/lib/modules"
 mkdir -p "${MOD_DST}"
 REQ_MODS=(
-    pinctrl-sprd.ko pinctrl-sprd-qogirl6.ko gpio-sprd.ko gpio-eic-sprd.ko gpio-pmic-eic-sprd.ko
-    sprd_pmic_syscon.ko sc27xx_adc.ko sc27xx-poweroff.ko sc27xx-vibra.ko sc27xx_tsensor_thermal.ko
-    sprd_thermal.ko thermal-generic-adc.ko virt-dma.ko sprd-dma.ko ion_ipc_trusty.ko
-    ion_cma_heap.ko sprd-ion.ko unisoc-iommu.ko trusty-tui.ko apsys-dvfs.ko sprd-gsp.ko
-    sprd-drm.ko extcon-usb-gpio.ko sprd_usbpinmux_qogirl6.ko phy-sprd-commonphy.ko
-    phy-sprd-qogirl6.ko sc27xx_typec.ko sc27xx_pd.ko musb_hdrc.ko musb_sprd.ko
-    aw32257_charger.ko tran_charger.ko sprd-charger-manager.ko sc27xx_fuel_gauge.ko
-    adaptive-ts.ko omnivision_td4160.ko focaltech_ft8722.ko focaltech_ft8756_spi_ts.ko
-    nvt_nt36xxx_spi_ts.ko
+    tran_hwinfo.ko sprd_soc_id.ko apsys-dvfs.ko unisoc-iommu.ko sprd-gsp.ko sprd-drm.ko
+    adaptive-ts.ko aw32257_charger.ko switch_class.ko extcon-usb-gpio.ko
+    focaltech_ft8722.ko trusty-tui.ko focaltech_ft8756_spi_ts.ko ion_ipc_trusty.ko
+    ion_cma_heap.ko musb_hdrc.ko sprd_usbpinmux_qogirl6.ko sprd_tcpm.ko
+    phy-sprd-commonphy.ko sc27xx_typec.ko musb_sprd.ko nvt_nt36xxx_spi_ts.ko
+    omnivision_td4160.ko sprd-bc1p2.ko phy-sprd-qogirl6.ko pinctrl-sprd.ko
+    pinctrl-sprd-qogirl6.ko sc27xx-poweroff.ko sc27xx-vibra.ko sc27xx_adc.ko
+    sprd_battery_info.ko sprd-charger-manager.ko sc27xx_fuel_gauge.ko sc27xx_pd.ko
+    sc27xx_tsensor_thermal.ko virt-dma.ko sprd-dma.ko sprd-ion.ko sprd_pmic_syscon.ko
+    sprd_thermal.ko thermal-generic-adc.ko tran_charger.ko
 )
 
 copied=0
@@ -144,8 +157,10 @@ for m in "${REQ_MODS[@]}"; do
         missing=$((missing + 1))
         continue
     fi
-    if ! strings "${src}" | grep -q "vermagic=${EXPECTED_VERMAGIC_PREFIX}"; then
-        echo "ERROR: Module vermagic mismatch for ${src} (expected ${EXPECTED_VERMAGIC_PREFIX})"
+    # Avoid SIGPIPE under `set -o pipefail` (do not pipe strings into grep -q)
+    vm="$(strings "${src}" | grep -m1 '^vermagic=' || true)"
+    if [[ "${vm}" != "vermagic=${EXPECTED_VERMAGIC_PREFIX}"* ]]; then
+        echo "ERROR: Module vermagic mismatch for ${src} (got '${vm}', expected prefix 'vermagic=${EXPECTED_VERMAGIC_PREFIX}')"
         exit 1
     fi
     cp -f "${src}" "${MOD_DST}/${m}"
@@ -159,27 +174,44 @@ if [[ -n "${DEP_SRC}" ]]; then
 fi
 
 echo "==> [4/4] Inspecting stock /vendor decryption blobs"
-if [[ -n "${VENDOR_ROOT}" && -d "${VENDOR_ROOT}" ]]; then
+VENDOR_SCAN_DIR=""
+if [[ -n "${VENDOR_ROOT}" && -f "${VENDOR_ROOT}" ]]; then
+    FSCK_EROFS=""
+    for cand in "${TREE_DIR}/.stock_work/erofs-utils/fsck/fsck.erofs" "$(command -v fsck.erofs || true)"; do
+        if [[ -n "${cand}" && -x "${cand}" ]] && "${cand}" --help 2>&1 | grep -q -- '--extract='; then
+            FSCK_EROFS="${cand}"
+            break
+        fi
+    done
+    if [[ -z "${FSCK_EROFS}" ]]; then
+        echo "ERROR: No fsck.erofs supporting --extract=DIR found to inspect ${VENDOR_ROOT}."
+        exit 1
+    fi
+    VENDOR_SCAN_DIR="${WORK_DIR}/vendor_scan"
+    mkdir -p "${VENDOR_SCAN_DIR}"
+    "${FSCK_EROFS}" --extract="${VENDOR_SCAN_DIR}/bin" --path=/bin "${VENDOR_ROOT}"
+    "${FSCK_EROFS}" --extract="${VENDOR_SCAN_DIR}/etc/init" --path=/etc/init "${VENDOR_ROOT}"
+    "${FSCK_EROFS}" --extract="${VENDOR_SCAN_DIR}/etc/vintf/manifest" --path=/etc/vintf/manifest "${VENDOR_ROOT}"
+elif [[ -n "${VENDOR_ROOT}" && -d "${VENDOR_ROOT}" ]]; then
+    VENDOR_SCAN_DIR="${VENDOR_ROOT}"
+fi
+
+if [[ -n "${VENDOR_SCAN_DIR}" ]]; then
     command -v readelf >/dev/null || { echo "ERROR: readelf not found"; exit 1; }
-    echo "    Searching ${VENDOR_ROOT} for KeyMint / Gatekeeper / Trusty / storageproxyd..."
-    mapfile -t BINS < <(find "${VENDOR_ROOT}/bin" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" -o -iname "*storageproxy*" \) 2>/dev/null | sort)
+    echo "    Searching ${VENDOR_SCAN_DIR} for KeyMint / Gatekeeper / Trusty / storageproxyd / rpmb / bootctrl..."
+    mapfile -t BINS < <(find "${VENDOR_SCAN_DIR}/bin" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" -o -iname "*storageproxy*" -o -iname "*rpmbserver*" -o -iname "*tee_rpc*" -o -iname "*sprd.hardware.boot@1.2*" \) 2>/dev/null | sort)
     for b in "${BINS[@]}"; do
         echo "    BIN: ${b}"
         readelf -d "${b}" | awk '/NEEDED/{print "      NEEDED: " $5}'
     done
     echo "    Matching init .rc files:"
-    find "${VENDOR_ROOT}/etc/init" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" -o -iname "*storageproxy*" \) 2>/dev/null | sort | sed 's/^/      /'
+    find "${VENDOR_SCAN_DIR}/etc/init" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" -o -iname "*storageproxy*" -o -iname "*rpmbserver*" -o -iname "*tee_rpc*" -o -iname "*sprd.hardware.boot@1.2*" \) 2>/dev/null | sort | sed 's/^/      /'
     echo "    Matching VINTF manifests:"
-    find "${VENDOR_ROOT}/etc/vintf" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" \) 2>/dev/null | sort | sed 's/^/      /'
+    find "${VENDOR_SCAN_DIR}/etc/vintf" -type f \( -iname "*keymint*" -o -iname "*gatekeeper*" -o -iname "*trusty*" -o -iname "*sprd.hardware.boot@1.2*" \) 2>/dev/null | sort | sed 's/^/      /'
 else
     cat <<'EOF'
-    No vendor_root_dir provided. Pull stock Android 13 decryption blobs via ADB:
-      adb shell "ls -l /vendor/bin/hw/*keymint* /vendor/bin/hw/*gatekeeper* /vendor/bin/hw/*trusty* /vendor/bin/*storageproxy* 2>/dev/null"
-      adb pull /vendor/etc/init /tmp/x6525_vendor/etc/init
-      adb pull /vendor/etc/vintf /tmp/x6525_vendor/etc/vintf
-      adb pull /vendor/bin/hw /tmp/x6525_vendor/bin/hw
-      adb pull /vendor/lib64 /tmp/x6525_vendor/lib64
-    Then re-run this script passing /tmp/x6525_vendor as arg 4 to list exact DT_NEEDED libs.
+    No vendor_root_dir or stock_vendor.img provided. Pass either an extracted /vendor
+    directory or stock_vendor.img (EROFS) as arg 4 to inspect DT_NEEDED libs & rc files.
 EOF
 fi
 echo "==> Done."

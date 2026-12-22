@@ -10,48 +10,53 @@ on early-init
 
     # Load essential Unisoc recovery modules extracted from stock vendor_dlkm_b.img
     # via scripts/extract_stock_x6525.sh into /vendor/lib/modules/.
-    # [UNVERIFIED — verify exact dependency order from vendor_dlkm modules.dep]
+    # Topologically ordered from stock vendor_dlkm modules.dep (42 modules).
+    # Note: gpio-sprd/gpio-eic-sprd/gpio-pmic-eic-sprd are absent from both
+    # vendor_dlkm_b.img and stock_vendor.img (built into stock 5.4 boot.img).
     exec u:r:recovery:s0 -- /system/bin/sh -c "
         for m in \
-            pinctrl-sprd.ko \
-            pinctrl-sprd-qogirl6.ko \
-            gpio-sprd.ko \
-            gpio-eic-sprd.ko \
-            gpio-pmic-eic-sprd.ko \
-            sprd_pmic_syscon.ko \
-            sc27xx_adc.ko \
-            sc27xx-poweroff.ko \
-            sc27xx-vibra.ko \
-            sc27xx_tsensor_thermal.ko \
-            sprd_thermal.ko \
-            thermal-generic-adc.ko \
-            virt-dma.ko \
-            sprd-dma.ko \
-            ion_ipc_trusty.ko \
-            ion_cma_heap.ko \
-            sprd-ion.ko \
-            unisoc-iommu.ko \
-            trusty-tui.ko \
+            tran_hwinfo.ko \
+            sprd_soc_id.ko \
             apsys-dvfs.ko \
+            unisoc-iommu.ko \
             sprd-gsp.ko \
             sprd-drm.ko \
-            extcon-usb-gpio.ko \
-            sprd_usbpinmux_qogirl6.ko \
-            phy-sprd-commonphy.ko \
-            phy-sprd-qogirl6.ko \
-            sc27xx_typec.ko \
-            sc27xx_pd.ko \
-            musb_hdrc.ko \
-            musb_sprd.ko \
+            adaptive-ts.ko \
             aw32257_charger.ko \
-            tran_charger.ko \
+            switch_class.ko \
+            extcon-usb-gpio.ko \
+            focaltech_ft8722.ko \
+            trusty-tui.ko \
+            focaltech_ft8756_spi_ts.ko \
+            ion_ipc_trusty.ko \
+            ion_cma_heap.ko \
+            musb_hdrc.ko \
+            sprd_usbpinmux_qogirl6.ko \
+            sprd_tcpm.ko \
+            phy-sprd-commonphy.ko \
+            sc27xx_typec.ko \
+            musb_sprd.ko \
+            nvt_nt36xxx_spi_ts.ko \
+            omnivision_td4160.ko \
+            sprd-bc1p2.ko \
+            phy-sprd-qogirl6.ko \
+            pinctrl-sprd.ko \
+            pinctrl-sprd-qogirl6.ko \
+            sc27xx-poweroff.ko \
+            sc27xx-vibra.ko \
+            sc27xx_adc.ko \
+            sprd_battery_info.ko \
             sprd-charger-manager.ko \
             sc27xx_fuel_gauge.ko \
-            adaptive-ts.ko \
-            omnivision_td4160.ko \
-            focaltech_ft8722.ko \
-            focaltech_ft8756_spi_ts.ko \
-            nvt_nt36xxx_spi_ts.ko; do
+            sc27xx_pd.ko \
+            sc27xx_tsensor_thermal.ko \
+            virt-dma.ko \
+            sprd-dma.ko \
+            sprd-ion.ko \
+            sprd_pmic_syscon.ko \
+            sprd_thermal.ko \
+            thermal-generic-adc.ko \
+            tran_charger.ko; do
             [ -f /vendor/lib/modules/\$m ] && insmod /vendor/lib/modules/\$m || true
         done
     "
@@ -69,22 +74,105 @@ on fs
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
     install_keyring
 
-on property:twrp.modules.loaded=true
+on property:hwservicemanager.ready=true
+    start vendor.sprd.boot-hal-1-2
+
+on property:crypto.ready=1
+    mkdir /data/vendor/sprd_ss 0770 root root
+    mkdir /data/vendor/sprd_tee_ss 0770 root root
+    mkdir /mnt/vendor/sprd_ss 0770 root root
+    start vendor.rpmbsvr
+    start vendor.rpmbproxy
+    start vendor.nsproxy
+    start vendor.prodproxy
+    start vendor.tee_rpc
     start vendor.sprd.hardware.trusty-service
     start vendor.keymint-unisoc-2.0
     start vendor.gatekeeper-1-0
 
-# Stock Android 13 Unisoc decryption service stubs
-# [UNVERIFIED — finalize exact binary paths, arguments, user/group, and sockets
-#  from clean stock /vendor/etc/init/*.rc via scripts/extract_stock_x6525.sh]
+on property:ro.crypto.state=unsupported
+    stop vendor.gatekeeper-1-0
+    stop vendor.keymint-unisoc-2.0
+    stop vendor.sprd.hardware.trusty-service
+    stop vendor.tee_rpc
+    stop vendor.prodproxy
+    stop vendor.nsproxy
+    stop vendor.rpmbproxy
+    stop vendor.rpmbsvr
+
+on property:ro.crypto.state=unencrypted
+    stop vendor.gatekeeper-1-0
+    stop vendor.keymint-unisoc-2.0
+    stop vendor.sprd.hardware.trusty-service
+    stop vendor.tee_rpc
+    stop vendor.prodproxy
+    stop vendor.nsproxy
+    stop vendor.rpmbproxy
+    stop vendor.rpmbsvr
+
+on property:twrp.decrypt.done=true
+    stop vendor.gatekeeper-1-0
+    stop vendor.keymint-unisoc-2.0
+    stop vendor.sprd.hardware.trusty-service
+    stop vendor.tee_rpc
+    stop vendor.prodproxy
+    stop vendor.nsproxy
+    stop vendor.rpmbproxy
+    stop vendor.rpmbsvr
+
+# Stock Android 13 Unisoc bootctrl & decryption services
+# Adapted verbatim from stock_vendor.img /etc/init/*.rc for TWRP recovery context.
+service vendor.sprd.boot-hal-1-2 /vendor/bin/hw/vendor.sprd.hardware.boot@1.2-service
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.rpmbsvr /vendor/bin/rpmbserver -r /dev/mmcblk0rpmb
+    socket rpmbserver stream 0666 root root
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.rpmbproxy /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.nsproxy /vendor/bin/sprdstorageproxyd -f ns -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.prodproxy /vendor/bin/sprdstorageproxyd -f prodnv -d /dev/trusty-ipc-dev0 -p /mnt/vendor/sprd_ss
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.teensproxy /vendor/bin/sprdstorageproxyd -f teens -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_tee_ss
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.tee_rpc /vendor/bin/tee_rpc
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
 service vendor.sprd.hardware.trusty-service /vendor/bin/hw/vendor.sprd.hardware.trusty-service
     user root
     group root
     disabled
-    oneshot
     seclabel u:r:recovery:s0
 
-service vendor.keymint-unisoc-2.0 /vendor/bin/hw/android.hardware.security.keymint-service.unisoc
+service vendor.keymint-unisoc-2.0 /vendor/bin/hw/android.hardware.security.keymint@2.0-unisoc.service.trusty
     user root
     group root
     disabled
@@ -95,10 +183,3 @@ service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-ser
     group root
     disabled
     seclabel u:r:recovery:s0
-
-# [UNVERIFIED — confirm if stock /vendor uses rpmb/storageproxyd for Trusty RPMB]
-# service storageproxyd /vendor/bin/storageproxyd
-#     user root
-#     group root
-#     disabled
-#     seclabel u:r:recovery:s0

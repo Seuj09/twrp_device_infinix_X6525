@@ -1,8 +1,9 @@
 # USB configfs setup for TWRP recovery on Infinix Smart 8 (X6525 / UMS9230)
-# [UNVERIFIED — confirm exact UDC controller name under /sys/class/udc/* on device]
+# UDC verified live from /sys/class/udc/musb-hdrc.1.auto
 
 on early-init
     setprop sys.usb.configfs 1
+    setprop sys.usb.controller "musb-hdrc.1.auto"
 
 on init
     mkdir /config/usb_gadget/g1 0770 shell shell
