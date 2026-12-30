@@ -105,7 +105,7 @@ jobs:
                       ent = tab[i*rt_ent_sz:(i+1)*rt_ent_sz]
                       rsz, roff, rtype = struct.unpack("<III", ent[:12])
                       rname = ent[12:44].split(b"\x00")[0].decode(errors="replace")
-                      print(f"  entry[{i}]: size={rsz} off={roff} type={rtype} name={rname!r}")
+                      print(f"  entry[{i}]: size={rsz} bytes ({rsz/1024:.1f} KiB) off={roff} type={rtype} name={rname!r}")
               f.seek(max(0, sz - 64))
               tail = f.read(16)
               print(f"AVBf footer present: {tail.startswith(b'AVBf')} (tail[:8]={tail[:8]!r})")
@@ -113,18 +113,20 @@ jobs:
           if rt_num != 2:
               print(f"WARNING: Expected 2 ramdisk entries (platform + recovery), got {rt_num}")
           PY
-          echo "=== Audit 6 non-/vendor DT_NEEDED libs in recovery ramdisk ==="
+          echo "=== Audit required KeyMint/Gatekeeper/Trusty .so libs in recovery ramdisk ==="
           REC_ROOT="$HOME/twrp/out/target/product/X6525/recovery/root"
           for lib in \
-            android.hardware.common-V2-ndk.so \
             android.hardware.security.keymint-V2-ndk.so \
             android.hardware.security.secureclock-V1-ndk.so \
             android.hardware.security.sharedsecret-V1-ndk.so \
-            libclang_rt.ubsan_standalone-aarch64-android.so \
-            libgatekeeper.so; do
-            hit="$(find "$REC_ROOT" -name "$lib" 2>/dev/null | head -n 1 || true)"
-            if [ -n "$hit" ]; then
-              echo "  FOUND:   $lib -> $hit"
+            libgatekeeper.so \
+            libtrusty.so \
+            libkeymint.so; do
+            hits="$(find "$REC_ROOT" -name "$lib" 2>/dev/null | sort || true)"
+            if [ -n "$hits" ]; then
+              echo "$hits" | while IFS= read -r h; do
+                echo "  FOUND:   $lib -> $h"
+              done
             else
               echo "  MISSING: $lib"
             fi

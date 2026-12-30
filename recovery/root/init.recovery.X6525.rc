@@ -1,74 +1,120 @@
 # Recovery init script for Infinix Smart 8 (X6525 / UMS9230)
-# All kernel modules loaded here MUST match stock boot.img vermagic:
-#   5.4.210-android12-9-667269-g856cdf2f247e-ab665
+# All kernel modules match stock GKI 5.4.210-android12-9 modversions + signing key.
 
 import /init.recovery.usb.rc
 
 on early-init
-    # Set direct kernel firmware lookup path before insmod so Host-Download
-    # touch drivers (TD4160/FT8722/FT8756/NT36xxx) load firmware without stalling.
+    # Configure direct kernel firmware lookup path BEFORE touch drivers load so
+    # Host-Download touch panels (TD4160/FT8722/FT8756/NT36xxx) load cleanly.
     write /sys/module/firmware_class/parameters/path /vendor/firmware
     symlink /vendor/firmware /lib/firmware
 
-    # Load essential Unisoc recovery modules extracted from stock vendor_dlkm_b.img
-    # via scripts/extract_stock_x6525.sh into /vendor/lib/modules/.
-    # Native init `insmod` (topologically ordered from stock modules.dep, 50 modules).
-    # spi-sprd.ko loads BEFORE all touch drivers (TD4160/FT8756/NT36xxx sit on SPI3).
-    # Note: gpio-sprd/gpio-eic-sprd/gpio-pmic-eic-sprd are built into stock 5.4 boot.img.
-    insmod /vendor/lib/modules/tran_hwinfo.ko
-    insmod /vendor/lib/modules/sprd_soc_id.ko
-    insmod /vendor/lib/modules/pinctrl-sprd.ko
-    insmod /vendor/lib/modules/pinctrl-sprd-qogirl6.ko
-    insmod /vendor/lib/modules/sprd_pmic_syscon.ko
-    insmod /vendor/lib/modules/spi-sprd.ko
-    insmod /vendor/lib/modules/virt-dma.ko
-    insmod /vendor/lib/modules/sprd-dma.ko
-    insmod /vendor/lib/modules/apsys-dvfs.ko
-    insmod /vendor/lib/modules/unisoc-iommu.ko
-    insmod /vendor/lib/modules/sprd-gsp.ko
-    insmod /vendor/lib/modules/sprd-drm.ko
-    insmod /vendor/lib/modules/adaptive-ts.ko
-    insmod /vendor/lib/modules/aes-ce-ccm.ko
-    insmod /vendor/lib/modules/aes-neon-blk.ko
-    insmod /vendor/lib/modules/aw32257_charger.ko
-    insmod /vendor/lib/modules/switch_class.ko
-    insmod /vendor/lib/modules/extcon-usb-gpio.ko
-    insmod /vendor/lib/modules/focaltech_ft8722.ko
-    insmod /vendor/lib/modules/trusty-tui.ko
-    insmod /vendor/lib/modules/focaltech_ft8756_spi_ts.ko
-    insmod /vendor/lib/modules/ion_ipc_trusty.ko
-    insmod /vendor/lib/modules/ion_cma_heap.ko
-    insmod /vendor/lib/modules/leds-sc27xx-bltc.ko
-    insmod /vendor/lib/modules/ledtrig-pattern.ko
-    insmod /vendor/lib/modules/musb_hdrc.ko
-    insmod /vendor/lib/modules/sprd_usbpinmux_qogirl6.ko
-    insmod /vendor/lib/modules/sprd_tcpm.ko
-    insmod /vendor/lib/modules/phy-sprd-commonphy.ko
-    insmod /vendor/lib/modules/sc27xx_typec.ko
-    insmod /vendor/lib/modules/musb_sprd.ko
-    insmod /vendor/lib/modules/nvt_nt36xxx_spi_ts.ko
-    insmod /vendor/lib/modules/omnivision_td4160.ko
-    insmod /vendor/lib/modules/sprd-bc1p2.ko
-    insmod /vendor/lib/modules/phy-sprd-qogirl6.ko
-    insmod /vendor/lib/modules/pwm-sprd.ko
-    insmod /vendor/lib/modules/sc27xx-poweroff.ko
-    insmod /vendor/lib/modules/sc27xx-vibra.ko
-    insmod /vendor/lib/modules/sc27xx_adc.ko
-    insmod /vendor/lib/modules/sprd_battery_info.ko
-    insmod /vendor/lib/modules/sprd-charger-manager.ko
-    insmod /vendor/lib/modules/sc27xx_fuel_gauge.ko
-    insmod /vendor/lib/modules/sc27xx_pd.ko
-    insmod /vendor/lib/modules/sc27xx_tsensor_thermal.ko
-    insmod /vendor/lib/modules/sha1-ce.ko
-    insmod /vendor/lib/modules/sprd-ion.ko
-    insmod /vendor/lib/modules/sprd_soc_thm.ko
-    insmod /vendor/lib/modules/sprd_thermal.ko
-    insmod /vendor/lib/modules/thermal-generic-adc.ko
-    insmod /vendor/lib/modules/tran_charger.ko
-    setprop twrp.modules.loaded 1
+    # first_stage_init loads the 84 non-touch modules from /lib/modules/modules.load.recovery.
+    # The insmod sequence below is idempotent for already-loaded modules and ensures
+    # all 89 verified 5.4.210-android12-9 modules (including the 5 touch drivers loaded
+    # AFTER firmware path setup) are loaded in exact topological order.
 
-on boot
-    chmod 0666 /sys/devices/platform/tran_charger/OTG_CTL
+    # Group 1: Core / Clocks
+    insmod /lib/modules/sprd_wdt_fiq.ko
+    insmod /lib/modules/sprd_sip_svc.ko
+    insmod /lib/modules/sprd_systimer.ko
+    insmod /lib/modules/sprd_time_sync.ko
+    insmod /lib/modules/clk-sprd.ko
+    insmod /lib/modules/ums9230-clk.ko
+    insmod /lib/modules/sprd_hwspinlock.ko
+    insmod /lib/modules/sprd_soc_id.ko
+
+    # Group 2: PMIC / Bus / GPIO / I2C / SPI / DMA
+    insmod /lib/modules/spi-sprd-adi.ko
+    insmod /lib/modules/sprd-sc27xx-spi.ko
+    insmod /lib/modules/sprd_pmic_syscon.ko
+    insmod /lib/modules/sc2730-regulator.ko
+    insmod /lib/modules/rtc-sc27xx.ko
+    insmod /lib/modules/sprd_7sreset.ko
+    insmod /lib/modules/nvmem-sc27xx-efuse.ko
+    insmod /lib/modules/nvmem_sprd_cache_efuse.ko
+    insmod /lib/modules/nvmem_sprd_efuse.ko
+    insmod /lib/modules/pinctrl-sprd.ko
+    insmod /lib/modules/pinctrl-sprd-qogirl6.ko
+    insmod /lib/modules/gpio-sprd.ko
+    insmod /lib/modules/gpio-eic-sprd.ko
+    insmod /lib/modules/gpio-pmic-eic-sprd.ko
+    insmod /lib/modules/i2c-sprd.ko
+    insmod /lib/modules/i2c-sprd-hw-v2.ko
+    insmod /lib/modules/spi-sprd.ko
+    insmod /lib/modules/virt-dma.ko
+    insmod /lib/modules/sprd-dma.ko
+    insmod /lib/modules/sprd-cpufreq-v2.ko
+    insmod /lib/modules/sprd-cpufreq-public.ko
+
+    # Group 3: Trusty / RPMB / Storage (eMMC + UFS)
+    insmod /lib/modules/trusty.ko
+    insmod /lib/modules/trusty-pm.ko
+    insmod /lib/modules/trusty-log.ko
+    insmod /lib/modules/trusty-irq.ko
+    insmod /lib/modules/trusty-virtio.ko
+    insmod /lib/modules/trusty-ipc.ko
+    insmod /lib/modules/sprd_shm.ko
+    insmod /lib/modules/trusty-tui.ko
+    insmod /lib/modules/rpmb.ko
+    insmod /lib/modules/mmc_hsq.ko
+    insmod /lib/modules/mmc_swcq.ko
+    insmod /lib/modules/sdhci-sprd.ko
+    insmod /lib/modules/ufs-sprd_qogirl6.ko
+
+    # Group 4: HWInfo / Crypto / ION / Display
+    insmod /lib/modules/tran_hwinfo.ko
+    insmod /lib/modules/modules_interface.ko
+    insmod /lib/modules/misc_sprd_uid.ko
+    insmod /lib/modules/core.ko
+    insmod /lib/modules/gpio.ko
+    insmod /lib/modules/pinctrl.ko
+    insmod /lib/modules/aes-ce-ccm.ko
+    insmod /lib/modules/aes-neon-blk.ko
+    insmod /lib/modules/sha1-ce.ko
+    insmod /lib/modules/ion_ipc_trusty.ko
+    insmod /lib/modules/ion_cma_heap.ko
+    insmod /lib/modules/sprd-ion.ko
+    insmod /lib/modules/apsys-dvfs.ko
+    insmod /lib/modules/unisoc-iommu.ko
+    insmod /lib/modules/sprd-gsp.ko
+    insmod /lib/modules/sprd-drm.ko
+
+    # Group 5: Touch (loaded AFTER /vendor/firmware path setup and sprd-drm/spi-sprd)
+    insmod /lib/modules/adaptive-ts.ko
+    insmod /lib/modules/omnivision_td4160.ko
+    insmod /lib/modules/focaltech_ft8722.ko
+    insmod /lib/modules/focaltech_ft8756_spi_ts.ko
+    insmod /lib/modules/nvt_nt36xxx_spi_ts.ko
+
+    # Group 6: Misc / Thermal / USB / Charger
+    insmod /lib/modules/pwm-sprd.ko
+    insmod /lib/modules/leds-sc27xx-bltc.ko
+    insmod /lib/modules/ledtrig-pattern.ko
+    insmod /lib/modules/sc27xx-poweroff.ko
+    insmod /lib/modules/sc27xx-vibra.ko
+    insmod /lib/modules/sc27xx_adc.ko
+    insmod /lib/modules/sc27xx_tsensor_thermal.ko
+    insmod /lib/modules/sprd_soc_thm.ko
+    insmod /lib/modules/sprd_thermal.ko
+    insmod /lib/modules/thermal-generic-adc.ko
+    insmod /lib/modules/switch_class.ko
+    insmod /lib/modules/extcon-usb-gpio.ko
+    insmod /lib/modules/phy-sprd-commonphy.ko
+    insmod /lib/modules/sprd_usbpinmux_qogirl6.ko
+    insmod /lib/modules/sprd-bc1p2.ko
+    insmod /lib/modules/phy-sprd-qogirl6.ko
+    insmod /lib/modules/sprd_tcpm.ko
+    insmod /lib/modules/sc27xx_typec.ko
+    insmod /lib/modules/sc27xx_pd.ko
+    insmod /lib/modules/musb_hdrc.ko
+    insmod /lib/modules/musb_sprd.ko
+    insmod /lib/modules/aw32257_charger.ko
+    insmod /lib/modules/sprd_battery_info.ko
+    insmod /lib/modules/sprd-charger-manager.ko
+    insmod /lib/modules/sc27xx_fuel_gauge.ko
+    insmod /lib/modules/tran_charger.ko
+    setprop twrp.modules.loaded 1
 
 on init
     setprop ro.crypto.state encrypted
@@ -81,11 +127,18 @@ on fs
     wait /dev/block/platform/${ro.boot.boot_devices}
     symlink /dev/block/platform/${ro.boot.boot_devices} /dev/block/bootdevice
 
+    # Mount prodnv for Transsion Virtual RPMB (/mnt/vendor/productinfo/VRPMB_DATA)
+    mkdir /mnt/vendor 0771 root root
+    mount ext4 /dev/block/by-name/prodnv /mnt/vendor noatime,nosuid,nodev
+    setprop crypto.ready 1
+
+on boot
+    chmod 0666 /sys/devices/platform/tran_charger/OTG_CTL
+    start boot-hal-1-2
+    start health-hal-2-1
+
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
     install_keyring
-
-on property:hwservicemanager.ready=true
-    start vendor.sprd.boot-hal-1-2
 
 on property:crypto.ready=1
     mkdir /data/vendor/sprd_ss 0770 root root
@@ -96,14 +149,12 @@ on property:crypto.ready=1
     start vendor.nsproxy
     start vendor.prodproxy
     start vendor.tee_rpc
-    start vendor.sprd.hardware.trusty-service
     start vendor.keymint-unisoc-2.0
     start vendor.gatekeeper-1-0
 
 on property:ro.crypto.state=unsupported
     stop vendor.gatekeeper-1-0
     stop vendor.keymint-unisoc-2.0
-    stop vendor.sprd.hardware.trusty-service
     stop vendor.tee_rpc
     stop vendor.prodproxy
     stop vendor.nsproxy
@@ -113,7 +164,6 @@ on property:ro.crypto.state=unsupported
 on property:ro.crypto.state=unencrypted
     stop vendor.gatekeeper-1-0
     stop vendor.keymint-unisoc-2.0
-    stop vendor.sprd.hardware.trusty-service
     stop vendor.tee_rpc
     stop vendor.prodproxy
     stop vendor.nsproxy
@@ -123,72 +173,68 @@ on property:ro.crypto.state=unencrypted
 on property:twrp.decrypt.done=true
     stop vendor.gatekeeper-1-0
     stop vendor.keymint-unisoc-2.0
-    stop vendor.sprd.hardware.trusty-service
     stop vendor.tee_rpc
     stop vendor.prodproxy
     stop vendor.nsproxy
     stop vendor.rpmbproxy
     stop vendor.rpmbsvr
 
-# Stock Android 13 Unisoc bootctrl & decryption services
-# Adapted verbatim from stock_vendor.img /etc/init/*.rc for TWRP recovery context.
-service vendor.sprd.boot-hal-1-2 /vendor/bin/hw/vendor.sprd.hardware.boot@1.2-service
-    user root
-    group root
-    disabled
-    seclabel u:r:recovery:s0
-
-service vendor.rpmbsvr /vendor/bin/rpmbserver -r /dev/mmcblk0rpmb
+# Stock Android 13 Unisoc decryption services (staged in /system/bin for twrp-12.1
+# linker namespace compatibility, with /vendor/lib64 searched before /system/lib64
+# so stock Android 13 KeyMint V2 /vendor/lib64/libkeymint.so is not shadowed by AOSP 12.1 V1).
+service vendor.rpmbsvr /system/bin/rpmbserver -r /dev/mmcblk0rpmb
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     socket rpmbserver stream 0666 root root
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.rpmbproxy /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+service vendor.rpmbproxy /system/bin/sprdstorageproxyd -f rpmb -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     oneshot
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.nsproxy /vendor/bin/sprdstorageproxyd -f ns -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+service vendor.nsproxy /system/bin/sprdstorageproxyd -f ns -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss -r /mnt/vendor/productinfo/VRPMB_DATA
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.prodproxy /vendor/bin/sprdstorageproxyd -f prodnv -d /dev/trusty-ipc-dev0 -p /mnt/vendor/sprd_ss
+service vendor.prodproxy /system/bin/sprdstorageproxyd -f prodnv -d /dev/trusty-ipc-dev0 -p /mnt/vendor/sprd_ss
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.teensproxy /vendor/bin/sprdstorageproxyd -f teens -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_tee_ss
+service vendor.teensproxy /system/bin/sprdstorageproxyd -f teens -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_tee_ss
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.tee_rpc /vendor/bin/tee_rpc
+service vendor.tee_rpc /system/bin/tee_rpc
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.sprd.hardware.trusty-service /vendor/bin/hw/vendor.sprd.hardware.trusty-service
+service vendor.keymint-unisoc-2.0 /system/bin/android.hardware.security.keymint@2.0-unisoc.service.trusty
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.keymint-unisoc-2.0 /vendor/bin/hw/android.hardware.security.keymint@2.0-unisoc.service.trusty
-    user root
-    group root
-    disabled
-    seclabel u:r:recovery:s0
-
-service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service.trusty
+service vendor.gatekeeper-1-0 /system/bin/android.hardware.gatekeeper@1.0-service.trusty
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     user root
     group root
     disabled

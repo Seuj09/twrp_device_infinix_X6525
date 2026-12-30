@@ -1,4 +1,7 @@
 # TWRP partition flags for Infinix Smart 8 (X6525 / UMS9230)
+# Partitions already declared in recovery.fstab (/metadata, /cache, /tranfs,
+# /mnt/vendor [prodnv], /misc) are omitted here to prevent duplicate mounts
+# and keep /metadata protected from accidental GUI wipes.
 # <mount_point>        <fstype>   <device>                                       <device2>                  <flags>
 
 # A/B core images
@@ -18,13 +21,8 @@
 # Super image backup/flash
 /super_image           emmc       /dev/block/by-name/super                                                  flags=display="Super";backup=1;flashimg=1
 
-# Device-specific partitions
-/metadata              f2fs       /dev/block/by-name/metadata                                               flags=display="Metadata";backup=1;wipeingui
-/cache                 ext4       /dev/block/by-name/cache                                                  flags=display="Cache";backup=0;wipeingui
+# Device-specific partitions not in recovery.fstab
 /persist               emmc       /dev/block/by-name/persist                                                flags=display="Persist";backup=1
-/prodnv                ext4       /dev/block/by-name/prodnv                                                 flags=display="ProdNV";backup=1
-/tranfs                ext4       /dev/block/by-name/tranfs                                                 flags=display="TranFS";backup=1
-/misc                  emmc       /dev/block/by-name/misc                                                   flags=display="Misc"
 
 # Removable storage
 /external_sd           auto       /dev/block/mmcblk1p1                           /dev/block/mmcblk1         flags=display="MicroSD Card";storage;wipeingui;removable

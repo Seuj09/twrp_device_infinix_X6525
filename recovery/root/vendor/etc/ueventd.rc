@@ -1,0 +1,10 @@
+# Minimal vendor ueventd rules for Infinix Smart 8 (X6525 / UMS9230) TWRP recovery
+# Core /dev/dri/*, /dev/input/*, and /vendor/firmware/ are handled by system/etc/ueventd.rc.
+
+/dev/trusty-ipc-dev0           0660   system     system
+/dev/rpmb0                     0660   system     system
+/dev/mmcblk0rpmb               0660   system     system
+
+/dev/block/by-name/miscdata    0660   system     system
+/dev/block/by-name/persist     0660   system     system
+/dev/block/by-name/sysdumpdb   0660   system     system

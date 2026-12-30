@@ -1,0 +1,42 @@
+/lib/modules/sprd_wdt_fiq.ko:
+/lib/modules/sprd_sip_svc.ko:
+/lib/modules/sprd_systimer.ko:
+/lib/modules/sprd_time_sync.ko: /lib/modules/sprd_systimer.ko
+/lib/modules/clk-sprd.ko:
+/lib/modules/ums9230-clk.ko: /lib/modules/clk-sprd.ko
+/lib/modules/sprd_hwspinlock.ko:
+/lib/modules/sprd_soc_id.ko:
+/lib/modules/spi-sprd-adi.ko:
+/lib/modules/sprd-sc27xx-spi.ko:
+/lib/modules/sprd_pmic_syscon.ko:
+/lib/modules/sc2730-regulator.ko:
+/lib/modules/rtc-sc27xx.ko:
+/lib/modules/sprd_7sreset.ko:
+/lib/modules/nvmem-sc27xx-efuse.ko:
+/lib/modules/nvmem_sprd_cache_efuse.ko:
+/lib/modules/nvmem_sprd_efuse.ko:
+/lib/modules/pinctrl-sprd.ko:
+/lib/modules/pinctrl-sprd-qogirl6.ko: /lib/modules/pinctrl-sprd.ko
+/lib/modules/gpio-sprd.ko:
+/lib/modules/gpio-eic-sprd.ko:
+/lib/modules/gpio-pmic-eic-sprd.ko:
+/lib/modules/i2c-sprd.ko:
+/lib/modules/i2c-sprd-hw-v2.ko:
+/lib/modules/spi-sprd.ko:
+/lib/modules/virt-dma.ko:
+/lib/modules/sprd-dma.ko: /lib/modules/virt-dma.ko
+/lib/modules/sprd-cpufreq-v2.ko: /lib/modules/sprd_sip_svc.ko
+/lib/modules/sprd-cpufreq-public.ko:
+/lib/modules/trusty.ko:
+/lib/modules/trusty-pm.ko: /lib/modules/trusty.ko
+/lib/modules/trusty-log.ko: /lib/modules/trusty.ko
+/lib/modules/trusty-irq.ko: /lib/modules/trusty.ko
+/lib/modules/trusty-virtio.ko: /lib/modules/trusty.ko
+/lib/modules/trusty-ipc.ko:
+/lib/modules/sprd_shm.ko: /lib/modules/trusty.ko
+/lib/modules/trusty-tui.ko:
+/lib/modules/rpmb.ko:
+/lib/modules/mmc_hsq.ko:
+/lib/modules/mmc_swcq.ko:
+/lib/modules/sdhci-sprd.ko: /lib/modules/mmc_swcq.ko /lib/modules/mmc_hsq.ko
+/lib/modules/ufs-sprd_qogirl6.ko: /lib/modules/rpmb.ko /lib/modules/sprd_soc_id.ko
